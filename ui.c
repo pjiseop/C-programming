@@ -62,6 +62,23 @@ void Stone(HDC dc, int cx, int cy, int player, int radius) {
     Ellipse(dc, cx - radius / 2, cy - radius / 2, cx + 2, cy + 1); // 작은 반사광
 }
 
+void CursorCorners(HDC dc, int cx, int cy, COLORREF color, int width) {
+    HPEN pen = CreatePen(PS_SOLID, width, color); // 원하는 색과 굵기로 선 만들기
+    if(pen == NULL) return;
+    HGDIOBJ old = SelectObject(dc, pen); // 현재 커서에 사용할 펜 선택
+
+    for(int a = -1; a <= 1; a += 2) {
+        for(int b = -1; b <= 1; b += 2) {
+            MoveToEx(dc, cx + a * 8, cy + b * 18, NULL);
+            LineTo(dc, cx + a * 18, cy + b * 18);
+            LineTo(dc, cx + a * 18, cy + b * 8); // 네모의 모서리를 ㄱ자로 그리기
+        }
+    }
+
+    SelectObject(dc, old); // 기존 펜을 복구한 뒤 커서용 펜 해제
+    DeleteObject(pen);
+}
+
 void Paint(HDC dc) {
     int end = MARGIN + (SIZE - 1) * GAP; // 마지막 교차점 위치
     COLORREF grid = RGB(113, 85, 54); // 오목판 선의 색
@@ -96,12 +113,12 @@ void Paint(HDC dc) {
 
     if(winner == 0) {
         int cx = MARGIN + x * GAP, cy = MARGIN + y * GAP; // 선택한 교차점
-        for(int a = -1; a <= 1; a += 2) {
-            for(int b = -1; b <= 1; b += 2) {
-                Line(dc, cx + a * 18, cy + b * 18, cx + a * 10, cy + b * 18, RGB(176, 61, 42));
-                Line(dc, cx + a * 18, cy + b * 18, cx + a * 18, cy + b * 10, RGB(176, 61, 42));
-            }
-        }
+        COLORREF dark = RGB(20, 20, 20);
+        COLORREF light = RGB(255, 255, 255);
+        COLORREF color = (turn == 1) ? dark : light; // 차례에 맞춰 검은색 또는 흰색 표시
+        COLORREF border = (turn == 1) ? light : dark; // 반대 색 테두리로 배경과 구별
+        CursorCorners(dc, cx, cy, border, 7); // 굵은 테두리 먼저 그리기
+        CursorCorners(dc, cx, cy, color, 3); // 가운데에 차례 색 그리기
     }
     else {
         const WCHAR* result = L"DRAW"; // 모든 칸을 채운 경우
